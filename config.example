@@ -1,0 +1,11 @@
+# Personal settings for macos-bootstrap.
+# Copy to ~/.config/macbox/config (outside this repo) and fill in:
+#   mkdir -p ~/.config/macbox && cp config.example ~/.config/macbox/config
+#
+# KEY=value, one per line. The file is read as data, never run as a script.
+# An empty value means "don't ask, don't change". Environment variables win
+# over this file. Answers to the bootstrap's prompts are appended here.
+
+GIT_USER_NAME=
+GIT_USER_EMAIL=
+COMPUTER_NAME=

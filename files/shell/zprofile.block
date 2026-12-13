@@ -1,0 +1,6 @@
+# >>> macbox >>>
+# Managed by macos-bootstrap - this block is replaced on every run.
+# Login shells run /etc/zprofile (path_helper) after .zshenv, which moves the
+# system directories in front of Homebrew; set PATH up again.
+[[ -r "$HOME/.config/macbox/env.zsh" ]] && source "$HOME/.config/macbox/env.zsh"
+# <<< macbox <<<

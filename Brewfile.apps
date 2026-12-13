@@ -1,0 +1,21 @@
+# GUI apps and fonts - installed by bootstrap.sh when INSTALL_APPS=1, with:
+#   brew bundle --file=Brewfile.apps
+# Rex is not here: it has no cask (the "rex" formula is an unrelated tool);
+# bootstrap.sh installs Rex.app from Superlogical's signed DMG.
+def on?(name) = ENV.fetch("HOMEBREW_MACBOX_#{name}", "1") == "1"
+
+# Development
+cask "docker-desktop"
+cask "visual-studio-code"
+cask "vscodium"
+cask "herdr-app" if on?("INSTALL_HERDR")
+
+# Everyday
+cask "brave-browser"
+cask "obsidian"
+cask "drawio"
+cask "vlc"
+cask "stats"
+
+# Fonts
+cask "font-jetbrains-mono-nerd-font"

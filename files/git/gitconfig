@@ -1,0 +1,33 @@
+# Managed by macos-bootstrap - overwritten on every run.
+# Included from ~/.gitconfig ([include] path = ~/.config/macbox/gitconfig).
+# Your own ~/.gitconfig settings win when they come after the include.
+# Identity (user.name / user.email) lives in ~/.gitconfig, never here.
+[init]
+	defaultBranch = main
+[color]
+	ui = auto
+[pull]
+	ff = only
+[core]
+	pager = cat
+[credential]
+	# Empty value clears helpers set earlier (Homebrew git's osxkeychain), then
+	# Git Credential Manager stores credentials in the macOS Keychain.
+	helper =
+	helper = /usr/local/share/gcm-core/git-credential-manager
+[alias]
+	co = checkout
+	cob = checkout -b
+	br = branch
+	del = branch -D
+	bl = branch --format='%(HEAD) %(color:yellow)%(refname:short)%(color:reset) - %(contents:subject) %(color:green)(%(committerdate:relative)) [%(authorname)]' --sort=-committerdate
+	ci = commit
+	cm = commit -m
+	st = status
+	ll = log --oneline
+	last = log -1 HEAD --stat
+	rl = remote -v
+	hist = log --pretty=format:'%h %ad | %s%d [%an]' --graph --date=short
+	type = cat-file -t
+	dump = cat-file -p
+	gl = config --global -l

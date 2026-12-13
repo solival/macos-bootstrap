@@ -1,0 +1,28 @@
+# OS / editors
+.DS_Store
+*.swp
+*.swo
+*~
+.idea/
+.vscode/
+
+# Secrets and local overrides - this repo is public
+/config
+.env
+.env.*
+*.local
+*.pem
+*.key
+
+# Homebrew bundle lock files
+Brewfile.lock.json
+Brewfile.apps.lock.json
+
+# Scratch and logs
+scratch/
+tmp/
+*.log
+*.bak
+
+# Claude Code local settings
+.claude/settings.local.json

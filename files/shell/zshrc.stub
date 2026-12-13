@@ -1,0 +1,11 @@
+# ~/.zshrc - created once by macos-bootstrap; this file is yours.
+# The shared setup lives in ~/.config/macbox/zshrc and is refreshed on every
+# bootstrap run.
+
+# Extra oh-my-zsh plugins, loaded on top of the shared list, e.g.
+#   macbox_plugins=(zsh-autosuggestions terraform)
+macbox_plugins=()
+
+source "$HOME/.config/macbox/zshrc"
+
+# Your own settings below. Tools that "add a line to your .zshrc" put it here.
