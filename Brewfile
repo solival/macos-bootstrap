@@ -3,7 +3,9 @@
 # bootstrap.sh exports them as HOMEBREW_MACBOX_INSTALL_*.
 def on?(name) = ENV.fetch("HOMEBREW_MACBOX_#{name}", "1") == "1"
 
-tap "anomalyco/tap" if on?("INSTALL_OPENCODE")
+# Homebrew 7 loads nothing from a third-party tap until it is trusted. Trust
+# only the formula we use, not the whole tap.
+tap "anomalyco/tap", trusted: { formula: ["opencode"] } if on?("INSTALL_OPENCODE")
 
 # Core
 brew "git"

@@ -2,7 +2,8 @@
 # =============================================================================
 # bootstrap.sh - https://github.com/solival/macos-bootstrap
 #
-# Turns a fresh macOS install into a developer workstation:
+# Turns a fresh macOS install on an Apple silicon Mac into a developer
+# workstation (Intel Macs are not supported):
 #
 #   * Homebrew, then everything in Brewfile (CLI) and Brewfile.apps (GUI)
 #   * CLI: git, gh, ripgrep, fd, fzf, bat, eza, lazygit, neovim, jq, yq, ...
@@ -53,6 +54,8 @@ set -Eeuo pipefail
 # -----------------------------------------------------------------------------
 REPO_SLUG=solival/macos-bootstrap
 CONFIG_FILE="${MACBOX_CONFIG:-$HOME/.config/macbox/config}"
+# Apple silicon only (checked in preflight), so Homebrew is always here.
+BREW_PREFIX=/opt/homebrew
 # Personal settings: resolved by resolve_settings (env > config file > prompt).
 SETTINGS=(GIT_USER_NAME GIT_USER_EMAIL COMPUTER_NAME)
 
@@ -159,16 +162,23 @@ locate_repo() {
 # -----------------------------------------------------------------------------
 # Personal settings: environment > ~/.config/macbox/config > prompt
 # -----------------------------------------------------------------------------
-# Value of KEY in the config file, if the file has that key (even empty).
-# The file is parsed as data, never sourced.
-config_get() { # key -> value; status 1 if the key is not in the file
-  [[ -f "$CONFIG_FILE" ]] || return 1
-  local line found=1 val=""
-  while IFS= read -r line || [[ -n "$line" ]]; do
-    [[ "$line" == "$1="* ]] || continue
-    val="${line#*=}"; found=0
-  done < "$CONFIG_FILE"
-  ((found == 0)) || return 1
+# The config file is parsed as data, never sourced.
+# config_has: does the file have KEY (even with an empty value)? Call it
+# directly in a condition - never inside $(...): with set -E the ERR trap runs
+# inside command substitutions and would report a false error.
+config_has() { # key
+  [[ -f "$CONFIG_FILE" ]] && grep -E "^$1=" "$CONFIG_FILE" >/dev/null
+}
+
+# Value of KEY (last occurrence wins); empty if the key is missing. Always
+# returns 0, so it is safe inside $(...).
+config_get() { # key -> value
+  local line val=""
+  if [[ -f "$CONFIG_FILE" ]]; then
+    while IFS= read -r line || [[ -n "$line" ]]; do
+      if [[ "$line" == "$1="* ]]; then val="${line#*=}"; fi
+    done < "$CONFIG_FILE"
+  fi
   # Strip one pair of matching surrounding quotes.
   if [[ "$val" =~ ^\"(.*)\"$ || "$val" =~ ^\'(.*)\'$ ]]; then val="${BASH_REMATCH[1]}"; fi
   printf '%s\n' "$val"
@@ -183,10 +193,16 @@ config_save() { # key value
 
 # What the machine has now, used as the prompt default and to decide whether
 # asking is needed at all.
+# On a fresh Mac /usr/bin/git is only a stub until the Command Line Tools are
+# installed (Homebrew's installer does that), and running it pops up Apple's
+# "install developer tools" dialog. Ask git only when a real one exists; a
+# fresh Mac has no git identity anyway.
+have_git() { xcode-select -p >/dev/null 2>&1 || [[ -x "$BREW_PREFIX/bin/git" ]]; }
+
 setting_current() {
   case "$1" in
-    GIT_USER_NAME)  git config --global user.name  2>/dev/null || true ;;
-    GIT_USER_EMAIL) git config --global user.email 2>/dev/null || true ;;
+    GIT_USER_NAME)  if have_git; then git config --global user.name  2>/dev/null || true; fi ;;
+    GIT_USER_EMAIL) if have_git; then git config --global user.email 2>/dev/null || true; fi ;;
     COMPUTER_NAME)  scutil --get ComputerName 2>/dev/null || true ;;
   esac
 }
@@ -207,8 +223,8 @@ resolve_settings() {
   for k in "${SETTINGS[@]}"; do
     if [[ -n "${!k+x}" ]]; then
       printf -v "SRC_$k" env
-    elif v="$(config_get "$k")"; then
-      printf -v "$k" '%s' "$v"; printf -v "SRC_$k" config
+    elif config_has "$k"; then
+      printf -v "$k" '%s' "$(config_get "$k")"; printf -v "SRC_$k" config
     else
       cur="$(setting_current "$k")"
       if ((can_ask)) && [[ "$k" == COMPUTER_NAME || -z "$cur" ]]; then
@@ -229,7 +245,10 @@ resolve_settings() {
 
 # =============================================================================
 main() {
-  trap 'die "failed at line $LINENO: $BASH_COMMAND"' ERR
+  # set -E carries this trap into $(...) subshells, where a failing command is
+  # often expected (scutil --get on an unset name); report only in the main
+  # shell. An explicit die still works everywhere.
+  trap 'on_err "$LINENO" "$BASH_COMMAND"' ERR
   TMP="$(mktemp -d)"
   SUDO_PID=""
   trap 'cleanup' EXIT
@@ -240,12 +259,15 @@ main() {
   step "Preflight"
   [[ "$(uname -s)" == Darwin ]] || die "this script is for macOS"
   [[ $EUID -ne 0 ]] || die "run as your normal user, not with sudo (Homebrew refuses root)"
+  # Apple silicon only. Intel Macs are out of scope. A Rosetta shell on Apple
+  # silicon also reports x86_64, so tell that case apart.
   ARCH="$(uname -m)"
-  case "$ARCH" in
-    arm64)  BREW_PREFIX=/opt/homebrew ;;
-    x86_64) BREW_PREFIX=/usr/local ;;
-    *) die "unsupported architecture: $ARCH" ;;
-  esac
+  if [[ "$ARCH" != arm64 ]]; then
+    if [[ "$(sysctl -n hw.optional.arm64 2>/dev/null || true)" == 1 ]]; then
+      die "this shell runs under Rosetta (x86_64) - open a native arm64 Terminal and run again"
+    fi
+    die "Apple silicon Macs only; Intel Macs ($ARCH) are not supported"
+  fi
   info "user=$USER arch=$ARCH macOS=$(sw_vers -productVersion)"
   locate_repo
   resolve_settings
@@ -260,6 +282,7 @@ main() {
   fi
   ( while kill -0 "$$" 2>/dev/null; do sudo -n true 2>/dev/null; sleep 50; done ) &
   SUDO_PID=$!
+  disown "$SUDO_PID"   # no "Terminated" job notice when cleanup stops it
 
   # ---------------------------------------------------------------------------
   # Homebrew (also installs the Xcode Command Line Tools)
@@ -279,13 +302,14 @@ main() {
   # Packages
   # ---------------------------------------------------------------------------
   step "CLI tools (Brewfile)"
+  # ($ROOT may be a temporary download, so the hints say "re-run bootstrap".)
   brew bundle --file="$ROOT/Brewfile" </dev/null \
-    || warn "some Brewfile entries failed - re-run: brew bundle --file=$ROOT/Brewfile"
+    || warn "some Brewfile entries failed (see 'Failed to install' above) - fix, then re-run bootstrap.sh"
 
   if [[ "$INSTALL_APPS" == 1 ]]; then
     step "Apps and fonts (Brewfile.apps)"
     brew bundle --file="$ROOT/Brewfile.apps" </dev/null \
-      || warn "some apps failed - re-run: brew bundle --file=$ROOT/Brewfile.apps"
+      || warn "some apps failed (see 'Failed to install' above) - fix, then re-run bootstrap.sh"
   fi
 
   if [[ "$INSTALL_REX" == 1 ]]; then
@@ -359,6 +383,14 @@ main() {
 
   self_check
   summary
+}
+
+# ERR trap. Arguments are expanded before anything else in the trap runs, so
+# they still hold the failing line and command. BASH_SUBSHELL, not BASHPID:
+# macOS /bin/bash is 3.2.
+on_err() { # line command
+  (( BASH_SUBSHELL == 0 )) || return 0
+  die "failed at line $1: $2"
 }
 
 cleanup() {
@@ -435,7 +467,12 @@ self_check() {
   local t
   for t in git gh nvim fzf rg fd bat eza lazygit jq yq kubectl helm k9s kind aws node uv claude pi opencode herdr docker; do
     if zsh -c "command -v $t" </dev/null >/dev/null 2>&1; then
-      info "$t: $(zsh -c "$t --version" </dev/null 2>/dev/null | awk 'NR == 1')"
+      local vcmd="$t --version"
+      case "$t" in
+        kubectl) vcmd="kubectl version --client" ;;
+        helm|k9s) vcmd="$t version --short" ;;
+      esac
+      info "$t: $(zsh -c "$vcmd" </dev/null 2>/dev/null | awk 'NR == 1')"
     else
       case "$t" in
         claude)   [[ "$INSTALL_CLAUDE"   == 1 ]] || continue ;;

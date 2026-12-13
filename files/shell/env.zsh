@@ -2,11 +2,8 @@
 # Sourced from ~/.zshenv and ~/.zprofile (see the "macbox" blocks there).
 # Safe to source more than once.
 
-# Homebrew: /opt/homebrew on Apple silicon, /usr/local on Intel.
-for _brew in /opt/homebrew/bin/brew /usr/local/bin/brew; do
-  if [[ -x "$_brew" ]]; then eval "$("$_brew" shellenv)"; break; fi
-done
-unset _brew
+# Homebrew (Apple silicon only - Intel Macs are not supported).
+[[ -x /opt/homebrew/bin/brew ]] && eval "$(/opt/homebrew/bin/brew shellenv)"
 
 typeset -U path PATH fpath FPATH
 

@@ -4,6 +4,10 @@ One script that turns a fresh **macOS** install into a developer workstation:
 Homebrew, a curated set of CLI tools, the apps I use every day, AI coding
 agents, zsh + oh-my-zsh, git aliases and a few Finder settings.
 
+**Apple silicon Macs only.** Intel Macs are out of scope: the script stops on
+them, and nothing here is written or tested for the `/usr/local` Homebrew
+prefix. Run it from a native Terminal, not one under Rosetta.
+
 Its companion for Linux is
 [dev-vm-bootstrap](https://github.com/solival/dev-vm-bootstrap): the same CLI
 tools, shell setup and git aliases, so the laptop and the dev VM feel alike.
