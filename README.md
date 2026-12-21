@@ -138,7 +138,7 @@ Environment variables, `1` = on, `0` = off.
 | `INSTALL_HERDR` | `1` | Herdr CLI, plus its app with `INSTALL_APPS` |
 | `INSTALL_REX` | `1` | Rex.app |
 | `INSTALL_NVIM` | `1` | LazyVim starter config |
-| `MACOS_DEFAULTS` | `1` | Finder settings ([`files/macos/defaults.sh`](files/macos/defaults.sh)) |
+| `MACOS_DEFAULTS` | `1` | Finder and window settings ([`files/macos/defaults.sh`](files/macos/defaults.sh)) |
 | `PROMPT` | `1` | ask for missing personal settings |
 | `MACBOX_CONFIG` | `~/.config/macbox/config` | personal settings file |
 | `BOOTSTRAP_REF` | `main` | branch/tag/commit to fetch the repo from when piped |

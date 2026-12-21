@@ -12,5 +12,9 @@ defaults write NSGlobalDomain AppleShowAllExtensions -bool true
 # No .DS_Store files on network shares
 defaults write com.apple.desktopservices DSDontWriteNetworkStores -bool true
 
+# Ctrl+Cmd+drag moves a window from any point inside it (apps pick this up
+# when they next start; all of them after logging out and back in)
+defaults write NSGlobalDomain NSWindowShouldDragOnGesture -bool true
+
 killall Finder >/dev/null 2>&1 || true
-echo "    Finder settings applied"
+echo "    Finder and window settings applied"
